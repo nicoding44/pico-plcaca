@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pico y Placa | Delta Cars</title>
+    <style>
+        /* --- CONFIGURACIÓN UI / TEMA NEGRO --- */
+        :root {
+            --bg-color: #050505;       /* Negro casi puro */
+            --card-bg: #111111;        /* Gris muy oscuro */
+            --accent: #ffffff;         /* Blanco para contrastes */
+            --text-muted: #888888;
+            --success: #00e676;        /* Verde neón brillante */
+            --danger: #ff1744;         /* Rojo neón brillante */
+            --button-inactive: #222222;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--accent);
+            margin: 0;
+            padding: 20px 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* --- HEADER & BRANDING --- */
+        .brand {
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+            background: linear-gradient(90deg, #fff, #999);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .main-card {
+            width: 100%;
+            max-width: 420px;
+        }
+
+        /* --- SELECTOR NUMÉRICO (UX MEJORADA) --- */
+        .instruction {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .numpad {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .num-btn {
+            background-color: var(--button-inactive);
+            color: var(--accent);
+            border: 1px solid #333;
+            border-radius: 12px;
+            padding: 15px 0;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .num-btn:active { transform: scale(0.95); }
+        
+        .num-btn.active {
+            background-color: var(--accent);
+            color: #000;
+            border-color: var(--accent);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.3);
+        }
+
+        /* --- TARJETA DE RESULTADO --- */
+        .status-display {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 2rem;
+            text-align: center;
+            border: 1px solid #222;
+            margin-bottom: 2rem;
+            display: none; /* Oculto inicial */
+            animation: slideUp 0.4s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .icon-box {
+            font-size: 3.5rem;
+            margin-bottom: 15px;
+            display: inline-block;
+        }
+
+        .status-title {
+            font-size: 2rem;
+            font-weight: 900;
+            line-height: 1;
+            margin-bottom: 10px;
+        }
+
+        .status-desc {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+        }
+
+        /* Colores dinámicos del resultado */
+        .can-drive .status-title { color: var(--success); text-shadow: 0 0 20px rgba(0, 230, 118, 0.2); }
+        .cant-drive .status-title { color: var(--danger); text-shadow: 0 0 20px rgba(255, 23, 68, 0.2); }
+
+        /* --- CALENDARIO FUTURO --- */
+        .forecast-container {
+            width: 100%;
+            display: none; /* Oculto inicial */
+        }
+
+        .forecast-title {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid #222;
+            padding-bottom: 10px;
+        }
+
+        .day-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #1a1a1a;
+        }
+
+        .d-name { font-weight: 600; color: #fff; }
+        .d-date { color: #555; font-size: 0.8rem; margin-left: 8px; }
+        
+        .badge {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 6px;
+            text-transform: uppercase;
+        }
+        
+        .badge.go { background: rgba(0, 230, 118, 0.15); color: var(--success); }
+        .badge.stop { background: rgba(255, 23, 68, 0.15); color: var(--danger); }
+
+        footer {
+            margin-top: 3rem;
+            color: #444;
+            font-size: 0.75rem;
+            text-align: center;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="brand">DELTA CARS</div>
+    <p class="subtitle">Consulta Pico y Placa Bogotá</p>
+
+    <div class="main-card">
+        
+        <div class="instruction">Selecciona el último dígito de tu placa:</div>
+        
+        <div class="numpad" id="numpad">
+            <button class="num-btn" onclick="check(1)">1</button>
+            <button class="num-btn" onclick="check(2)">2</button>
+            <button class="num-btn" onclick="check(3)">3</button>
+            <button class="num-btn" onclick="check(4)">4</button>
+            <button class="num-btn" onclick="check(5)">5</button>
+            <button class="num-btn" onclick="check(6)">6</button>
+            <button class="num-btn" onclick="check(7)">7</button>
+            <button class="num-btn" onclick="check(8)">8</button>
+            <button class="num-btn" onclick="check(9)">9</button>
+            <button class="num-btn" onclick="check(0)">0</button>
+        </div>
+
+        <div id="result" class="status-display">
+            <div id="icon" class="icon-box"></div>
+            <div id="title" class="status-title"></div>
+            <div id="desc" class="status-desc"></div>
+        </div>
+
+        <div id="forecast" class="forecast-container">
+            <div class="forecast-title">Próximos 5 días</div>
+            <div id="forecastList"></div>
+        </div>
+
+    </div>
+
+    <footer>
+        Hecho para clientes de Delta Cars<br>
+        Normativa vigente 2025/2026
+    </footer>
+
+    <script>
+        // --- LOGICA BOGOTÁ ---
+        // PARES: Restricción 1-5
+        // IMPARES: Restricción 6-0
+        
+        const daysW = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+        function canDrive(date, digit) {
+            const day = date.getDay(); 
+            const dNum = date.getDate();
+            
+            // Fines de semana libres
+            if (day === 0 || day === 6) return true;
+
+            const isDateEven = (dNum % 2 === 0);
+            
+            // Grupo 1-5 (Restringido en Pares)
+            if ([1,2,3,4,5].includes(digit)) return !isDateEven;
+            
+            // Grupo 6-0 (Restringido en Impares)
+            if ([6,7,8,9,0].includes(digit)) return isDateEven;
+
+            return true;
+        }
+
+        function check(digit) {
+            // 1. UX: Actualizar botones activos
+            document.querySelectorAll('.num-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active'); // "event" funciona al hacer click
+
+            // 2. Calcular Hoy
+            const today = new Date();
+            const allowed = canDrive(today, digit);
+            
+            // 3. Renderizar Resultado Principal
+            const resBox = document.getElementById('result');
+            const icon = document.getElementById('icon');
+            const title = document.getElementById('title');
+            const desc = document.getElementById('desc');
+
+            resBox.style.display = 'block';
+            resBox.className = 'status-display ' + (allowed ? 'can-drive' : 'cant-drive');
+
+            if (allowed) {
+                icon.innerHTML = '✅';
+                title.innerHTML = 'PUEDES SALIR';
+                desc.innerHTML = 'Hoy tu placa no tiene restricción.';
+            } else {
+                icon.innerHTML = '🚫';
+                title.innerHTML = 'NO SALGAS';
+                desc.innerHTML = 'Restricción vigente de 6:00 AM a 9:00 PM';
+            }
+
+            // 4. Renderizar Futuro (UX: Reiniciar animación)
+            const forecastDiv = document.getElementById('forecast');
+            const list = document.getElementById('forecastList');
+            forecastDiv.style.display = 'block';
+            list.innerHTML = '';
+
+            for (let i = 1; i <= 5; i++) {
+                const fDate = new Date();
+                fDate.setDate(today.getDate() + i);
+                
+                const fAllowed = canDrive(fDate, digit);
+                const dayName = daysW[fDate.getDay()];
+                const dayNum = fDate.getDate();
+
+                const row = document.createElement('div');
+                row.className = 'day-row';
+                row.innerHTML = `
+                    <div>
+                        <span class="d-name">${dayName}</span>
+                        <span class="d-date">${dayNum}</span>
+                    </div>
+                    <span class="badge ${fAllowed ? 'go' : 'stop'}">
+                        ${fAllowed ? 'LIBRE' : 'PICO Y PLACA'}
+                    </span>
+                `;
+                list.appendChild(row);
+            }
+        }
+    </script>
+</body>
+</html>
